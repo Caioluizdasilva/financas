@@ -6,7 +6,7 @@
 // se comportam como dois aparelhos da mesma conta.
 (()=>{'use strict';
 const KEY='__mock_cloud';
-const USER={id:'00000000-0000-4000-8000-000000000001',email:'ana@exemplo.com'};
+const USER={id:'00000000-0000-4000-8000-000000000001',email:'ana@exemplo.com',user_metadata:{display_name:'Ana Souza'}};
 const load=()=>JSON.parse(localStorage.getItem(KEY)||'{"user_data":{},"profiles":{}}');
 const store=db=>localStorage.setItem(KEY,JSON.stringify(db));
 const role=()=>localStorage.getItem('__mock_role')||'common';
