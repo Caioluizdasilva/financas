@@ -16,7 +16,7 @@ window.__mockSupabaseCalls=[];
 
 function rowsOf(db,table){
   if(table==='user_data')return Object.entries(db.user_data).map(([user_id,r])=>({user_id,...r}));
-  if(table==='profiles')return [{user_id:USER.id,email:USER.email,display_name:'Ana',role:role(),module_access:{},created_at:'2026-01-01T00:00:00Z',last_seen_at:null}];
+  if(table==='profiles')return [{user_id:USER.id,email:USER.email,display_name:'Ana',role:role(),module_access:JSON.parse(localStorage.getItem('__mock_access')||'{}'),created_at:'2026-01-01T00:00:00Z',last_seen_at:null},{user_id:'00000000-0000-4000-8000-000000000002',email:'bruno@exemplo.com',display_name:'Bruno',role:'common',module_access:{moto:true},created_at:'2026-01-02T00:00:00Z',last_seen_at:null}];
   return [];
 }
 class Query{
@@ -62,7 +62,14 @@ const session=()=>loggedIn()?{user:USER,access_token:'mock'}:null;
 const client={
   from:t=>new Query(t),
   rpc:async()=>({data:null,error:null}),
-  functions:{invoke:async()=>({data:{},error:null})},
+  // Responde como a biblioteca real: em falha, error.context é a resposta HTTP.
+  functions:{invoke:async(name,{body})=>{
+    window.__mockSupabaseCalls.push({fn:name,body});
+    const fail=JSON.parse(localStorage.getItem('__mock_fn_error')||'null');
+    if(fail)return {data:null,error:{name:'FunctionsHttpError',message:'Edge Function returned a non-2xx status code',context:new Response(fail.body?JSON.stringify(fail.body):'Not Found',{status:fail.status})}};
+    if(name==='delete-account')localStorage.setItem('__mock_logged_out','1');
+    return {data:{success:true},error:null};
+  }},
   auth:{
     getSession:async()=>({data:{session:session()},error:null}),
     onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),

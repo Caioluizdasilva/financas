@@ -1,42 +1,38 @@
-# Ativar gestão de usuários master
+# Banco de dados e funções do servidor
 
-A interface administrativa já está no aplicativo. Para habilitar a criação e a edição de contas, conclua estas duas etapas no projeto Supabase.
+As operações administrativas e a exclusão de conta rodam em duas funções do Supabase. Sem elas publicadas, o aplicativo mostra um erro claro e nada é alterado.
 
-## 1. Executar a migração SQL
+| Função | Quem pode chamar | O que faz |
+|---|---|---|
+| `admin-users` | Só contas `master` | Cria, edita, altera a senha e exclui usuários |
+| `delete-account` | A própria pessoa, com a senha | Exclui a conta de quem está conectado |
 
-1. Abra o projeto Supabase.
-2. Acesse **SQL Editor → New query**.
-3. Abra o arquivo `supabase-management-migration.sql` deste repositório.
-4. Copie todo o conteúdo, cole no SQL Editor e clique em **Run**.
+## Ordem de publicação
 
-A migração adiciona `profiles.module_access`, que guarda as permissões de visualização por usuário.
+1. **Banco:** execute `supabase/migrations/20261230135939_reformulacao.sql`. Ela copia os dados para o esquema `financas_backup`, que não é acessível pela API, antes de qualquer mudança.
+2. **Funções:**
+   ```bash
+   supabase link --project-ref dndywuldnugkehqntcar
+   supabase functions deploy admin-users
+   supabase functions deploy delete-account
+   ```
+3. **Aplicativo:** só depois publique a versão nova na branch `main`.
 
-## 2. Publicar a Edge Function segura
+Projeto novo, do zero: execute antes, nesta ordem, `supabase/schema.sql`, `supabase-migration-v1.sql` e `supabase-management-migration.sql`.
 
-A criação de usuários e a alteração de e-mail/senha exigem a API administrativa do Supabase Auth. A chave `service_role` é usada somente no servidor e nunca deve ser colocada em `auth.js`, `app.js` ou em qualquer arquivo público.
+## Voltar atrás
 
-Com o Supabase CLI instalado e autenticado, na raiz deste repositório execute:
+`supabase/rollback/20261230135939_reformulacao.sql` desfaz as permissões e a trava da Minha moto sem tocar nos lançamentos. O mesmo arquivo explica como restaurar os dados de uma conta e quando apagar as cópias.
 
-```bash
-supabase link --project-ref dndywuldnugkehqntcar
-supabase functions deploy admin-users
-```
+## Minha moto
 
-A função usa as variáveis de ambiente padrão do projeto Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`.
+O acesso é individual: **Gestão de pessoas → Editar usuário e acessos → Minha moto**. O banco recusa registros da moto de quem não tem autorização. Retirar o acesso não apaga o que já foi registrado.
 
-## 3. Testar
+Os outros módulos são preferências de exibição: controlam o menu e a navegação, não o banco.
 
-1. Atualize o aplicativo com Ctrl + F5.
-2. Entre com uma conta master.
-3. Abra **Gestão de pessoas → Criar usuário**.
-4. Informe nome, e-mail, senha inicial e os módulos liberados.
-5. Para editar uma conta, abra **Editar usuário e acessos**. Deixe a senha em branco para mantê-la.
-6. Entre com a conta comum criada e confirme que somente os módulos habilitados aparecem.
+## Segurança
 
-## Observações de segurança
-
-- A Edge Function valida o token da sessão e confirma o papel `master` no banco antes de executar operações administrativas.
-- A senha nunca é armazenada na tabela `profiles`; ela é enviada diretamente à API administrativa do Supabase Auth.
-- A criação confirma o e-mail automaticamente e não dispara convite de acesso.
-- A alteração de e-mail também confirma o novo endereço e não envia e-mail de confirmação.
-- A permissão de módulo controla a navegação e a visualização no aplicativo. Ela não substitui políticas RLS próprias para tabelas que venham a ser criadas no futuro.
+- As funções conferem o token da sessão no Supabase Auth e o papel `master` no banco. Por isso `verify_jwt` fica desligado em `supabase/config.toml`: a verificação automática só entende as chaves antigas.
+- A chave secreta fica só no servidor. Nunca a coloque em `auth.js`, `app.js` ou outro arquivo público.
+- Senhas vão direto para o Supabase Auth: não são gravadas em tabelas nem registradas em logs.
+- Não é possível excluir nem rebaixar o único administrador.
