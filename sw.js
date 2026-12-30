@@ -12,6 +12,7 @@ const CACHE='financas-app';
 const FILES=[
   './',
   'index.html',
+  'privacidade.html',
   'style.css',
   'landing.css',
   'landing.js',

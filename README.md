@@ -126,6 +126,7 @@ You can also use any static web server that serves the project files from the re
 
 - `index.html` — app shell and script/style references.
 - `app.js` — application logic, navigation, views, forms, calculations, and investment dashboard.
+- `privacidade.html` — privacy policy. Update it whenever the app starts collecting, sharing, or keeping different data.
 - `landing.js` and `landing.css` — public home page, including the plan list (`PLANS`).
 - `style.css` — responsive interface styles and themes.
 - `seed.js` — initial data and default configuration.
