@@ -143,6 +143,30 @@ def main():
         ctx, p = start(b, base, width=390, height=844, mobile=True); go(p, 'metas'); p.click('.goal-create-options [data-goal-type="Plano"]'); p.click('[data-item-add]'); shot(p, 'cel-plano')
         check(p.evaluate("()=>{const f=document.querySelector('#finance-form-dialog');return f.scrollWidth<=f.clientWidth+1}"), 'formulário cabe na largura'); p.click('#form-close')
         p.click('#mobile-profile'); p.click('[data-section="financial"]'); shot(p, 'cel-renda'); ctx.close()
+
+        print('9. Página inicial')
+        for name, w, h, mobile in (('computador', 1440, 900, False), ('notebook', 1100, 760, False), ('tablet', 820, 1100, False), ('celular', 390, 844, True), ('celular-pequeno', 320, 640, True)):
+            ctx = new_context(b, base, width=w, height=h, mobile=mobile, logged_in=False)
+            p = open_app(ctx, base); p.wait_for_selector('#auth-screen.ready')
+            p.evaluate("()=>document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
+            p.wait_for_function("()=>[...document.images].every(i=>i.complete&&(i.naturalWidth||!i.offsetParent))")
+            if OUT:
+                p.screenshot(path=str(OUT / f'inicio-{name}.png'), full_page=True)
+            check(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.lp button,.lp-nav button,.lp h1,.lp h2,.lp p')].every(e=>e.getBoundingClientRect().right<=innerWidth)"), f'{name}: sem rolagem lateral')
+            small = p.eval_on_selector_all('.lp button,.lp-nav button,.lp a,.lp-nav a', 'e=>e.filter(x=>x.offsetParent&&x.getBoundingClientRect().height<40&&!x.closest(".lp-contact")).map(x=>x.textContent)')
+            check(not small, f'{name}: botões e links têm altura de toque {small}')
+            for m, title in (('signup', 'Crie seu espaço.'), ('login', 'Que bom ter você de volta.')):
+                n = p.locator(f'#auth-screen .lp-nav [data-auth-mode={m}], .lp [data-auth-mode={m}]').count()
+                for i in range(n):
+                    p.locator(f'#auth-screen .lp-nav [data-auth-mode={m}], .lp [data-auth-mode={m}]').nth(i).click()
+                    if p.inner_text('#auth-title') != title or p.is_visible('.lp') or p.is_visible('.lp-nav'):
+                        check(False, f'{name}: botão {m} {i} abre o formulário certo')
+                    p.click('.auth-back-home')
+                check(n > 1 and p.is_visible('.lp h1'), f'{name}: {n} botões de {m} abrem o formulário e o voltar funciona')
+            ids = p.eval_on_selector_all('[data-auth-anchor]', 'e=>e.map(x=>x.dataset.authAnchor)')
+            check(all(p.query_selector('#' + i) for i in ids), f'{name}: todos os links internos têm destino')
+            check(p.locator('h1:visible').count() == 1 and not p.__errors, f'{name}: um título principal e sem erros {p.__errors}')
+            ctx.close()
     print('\n' + (f'{len(failures)} falha(s)' if failures else 'Todas as verificações passaram'))
     sys.exit(bool(failures))
 
