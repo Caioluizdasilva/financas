@@ -70,7 +70,7 @@
 .lp-how p{margin-top:9px}
 
 .lp-heading{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end;gap:28px 60px}
-.lp-plans{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:clamp(34px,5vw,56px)}
+.lp-plans{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:clamp(34px,5vw,56px)}
 .lp-plan{display:flex;flex-direction:column;padding:clamp(24px,2.6vw,34px);border:1px solid var(--lp-line);border-radius:22px;background:#232323}
 .lp-plan.is-available{border-color:var(--fin-yellow);background:#2a2a24}
 .lp-plan header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
@@ -84,8 +84,7 @@
 .lp-plan ul{display:grid;gap:11px;margin:22px 0 0;padding:22px 0 0;border-top:1px solid var(--lp-line)}
 .lp-plan li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:11px;font-size:14.5px;line-height:1.5}
 .lp-plan li svg{width:20px;height:20px;margin-top:1px;fill:none;stroke:var(--fin-yellow);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.lp .lp-limits,.lp .lp-plan-note{margin:18px 0 0;font-size:14px}
-.lp .lp-plan-note{padding-top:18px;border-top:1px solid var(--lp-line)}
+.lp .lp-limits{margin:18px 0 0;font-size:14px}
 .lp-plan .lp-button{margin-top:26px}
 
 .lp-security{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px clamp(36px,6vw,90px)}
@@ -100,7 +99,7 @@
 .lp-faq details[open] summary:after{content:"−"}
 .lp-faq details p{max-width:64ch;padding:0 0 22px}
 .lp .lp-contact{margin-top:26px}
-.lp-contact a{color:var(--fin-yellow);overflow-wrap:anywhere}
+.lp-contact a,.lp-security a,.lp-doc a{color:var(--fin-yellow);overflow-wrap:anywhere}
 
 .lp-final{padding:clamp(56px,7vw,96px) 0;background:var(--fin-yellow)}
 .lp-final .lp-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:30px}
@@ -148,3 +147,15 @@
 }
 @media(max-width:360px){.lp-nav .lp-brand strong{display:none}}
 @media(prefers-reduced-motion:reduce){.lp-button{transition:none}}
+
+/* Política de Privacidade e aviso no cadastro */
+.lp-doc-page{display:block;height:auto;min-height:100vh;margin:0;overflow:auto;background:var(--fin-gray-12)}
+.lp-doc{max-width:820px;padding-top:clamp(40px,6vw,76px);padding-bottom:80px}
+.lp .lp-doc h1{font-size:clamp(34px,5vw,54px);font-weight:700;line-height:1.08;letter-spacing:-.045em}
+.lp .lp-doc h2{max-width:none;margin:46px 0 12px;font-size:clamp(20px,2.4vw,25px);line-height:1.3;letter-spacing:-.025em}
+.lp .lp-doc p{margin-top:12px}
+.lp .lp-doc ul{display:grid;gap:9px;margin-top:14px;padding-left:22px;list-style:disc;font-size:15.5px;line-height:1.6;color:var(--lp-soft)}
+.lp .lp-doc li::marker{color:var(--fin-yellow)}
+.lp .lp-doc strong{color:var(--fin-white);font-weight:600}
+.auth-privacy-note{margin:14px 0 0;font-size:12px;line-height:1.6;color:#b5b5b5;text-align:center}
+.auth-privacy-note a{color:var(--fin-yellow)}

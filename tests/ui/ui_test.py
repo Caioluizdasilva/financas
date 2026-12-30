@@ -153,7 +153,7 @@ def main():
             if OUT:
                 p.screenshot(path=str(OUT / f'inicio-{name}.png'), full_page=True)
             check(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.lp button,.lp-nav button,.lp h1,.lp h2,.lp p')].every(e=>e.getBoundingClientRect().right<=innerWidth)"), f'{name}: sem rolagem lateral')
-            small = p.eval_on_selector_all('.lp button,.lp-nav button,.lp a,.lp-nav a', 'e=>e.filter(x=>x.offsetParent&&x.getBoundingClientRect().height<40&&!x.closest(".lp-contact")).map(x=>x.textContent)')
+            small = p.eval_on_selector_all('.lp button,.lp-nav button,.lp a,.lp-nav a', 'e=>e.filter(x=>x.offsetParent&&x.getBoundingClientRect().height<40&&!x.closest(".lp-contact,.lp-security p")).map(x=>x.textContent)')
             check(not small, f'{name}: botões e links têm altura de toque {small}')
             for m, title in (('signup', 'Crie seu espaço.'), ('login', 'Que bom ter você de volta.')):
                 n = p.locator(f'#auth-screen .lp-nav [data-auth-mode={m}], .lp [data-auth-mode={m}]').count()
@@ -167,6 +167,14 @@ def main():
             check(all(p.query_selector('#' + i) for i in ids), f'{name}: todos os links internos têm destino')
             check(p.locator('h1:visible').count() == 1 and not p.__errors, f'{name}: um título principal e sem erros {p.__errors}')
             ctx.close()
+        print('10. Política de Privacidade')
+        for w, mobile in ((1440, False), (390, True)):
+            ctx = new_context(b, base, width=w, height=844, mobile=mobile, logged_in=False)
+            p = open_app(ctx, base); p.wait_for_selector('#auth-screen.ready')
+            p.locator('.lp-nav [data-auth-mode=login]').click(); check(not p.is_visible('#auth-privacy-note'), f'{w}: aviso não aparece no login')
+            p.click('#auth-switch'); check(p.is_visible('#auth-privacy-note a'), f'{w}: aviso com link aparece no cadastro'); shot(p, f'cadastro-{w}')
+            p.goto(base + '/privacidade.html'); check(p.locator('h1:visible').count() == 1 and p.evaluate('()=>document.documentElement.scrollWidth<=innerWidth'), f'{w}: página da política abre e cabe na tela')
+            p.evaluate('()=>scrollTo(0,99999)'); check(p.evaluate('()=>scrollY>500'), f'{w}: a página rola'); p.evaluate('()=>scrollTo(0,0)'); shot(p, f'privacidade-{w}'); ctx.close()
     print('\n' + (f'{len(failures)} falha(s)' if failures else 'Todas as verificações passaram'))
     sys.exit(bool(failures))
 
