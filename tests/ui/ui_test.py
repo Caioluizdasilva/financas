@@ -175,6 +175,27 @@ def main():
             p.click('#auth-switch'); check(p.is_visible('#auth-privacy-note a'), f'{w}: aviso com link aparece no cadastro'); shot(p, f'cadastro-{w}')
             p.goto(base + '/privacidade.html'); check(p.locator('h1:visible').count() == 1 and p.evaluate('()=>document.documentElement.scrollWidth<=innerWidth'), f'{w}: página da política abre e cabe na tela')
             p.evaluate('()=>scrollTo(0,99999)'); check(p.evaluate('()=>scrollY>500'), f'{w}: a página rola'); p.evaluate('()=>scrollTo(0,0)'); shot(p, f'privacidade-{w}'); ctx.close()
+        print('11. Primeiro acesso')
+        novo = {'keys': [], 'months': {}, 'debts': [], 'goals': [], 'subscriptions': [], 'movements': [], 'banks': [], 'cats': ['Moradia', 'Transporte', 'Outros'], 'tipos': ['Débito'], 'profile': {}}
+        ctx, p = start(b, base, access={})
+        check(not p.query_selector('#setup-dialog'), 'quem já usa o app não vê a configuração'); ctx.close()
+        ctx, p = start(b, base, role='master', state=novo); check(not p.query_selector('#setup-dialog'), 'o administrador não vê a configuração'); ctx.close()
+        for name, kw in (('computador', dict(dark=True)), ('claro', dict(dark=False)), ('celular', dict(width=390, height=844, mobile=True))):
+            ctx, p = start(b, base, access={}, state=novo, **kw); nxt = '#setup-dialog [type=submit]'; row = '.setup-row >> nth={} >> [data-f={}]'
+            p.wait_for_selector('#setup-dialog[open]'); check(p.input_value('[data-f=chamado]') == 'Ana', f'{name}: abre sozinha e sugere o nome do cadastro'); shot(p, f'setup-{name}-1')
+            p.click(nxt); p.fill(row.format(0, 'nome'), 'Salário'); p.click(nxt); check(p.is_visible('.setup-error'), f'{name}: renda sem valor é avisada')
+            p.fill(row.format(0, 'valor'), '3000'); p.click('[data-add=income]'); p.fill(row.format(1, 'nome'), 'Diárias'); p.fill(row.format(1, 'valor'), '100'); p.select_option(row.format(1, 'modalidade'), 'Diária'); p.fill(row.format(1, 'diasMes'), '5'); shot(p, f'setup-{name}-2'); p.click(nxt)
+            p.click('[data-bank=Nubank]'); p.fill('[data-f=outro]', 'Banco da Vila'); p.press('[data-f=outro]', 'Enter'); shot(p, f'setup-{name}-3'); p.click(nxt)
+            p.click('[data-bill=Aluguel]'); p.fill(row.format(0, 'valor'), '900'); p.click('[data-bill=Internet]'); p.fill(row.format(1, 'valor'), '100'); p.fill(row.format(1, 'dia'), '15'); shot(p, f'setup-{name}-4'); p.click(nxt)
+            p.click('[data-back]'); check(p.locator('.setup-row').count() == 2, f'{name}: voltar mantém o que foi preenchido'); p.click(nxt); shot(p, f'setup-{name}-5')
+            p.select_option('[data-f=showValues]', '1'); p.click(nxt); t = p.inner_text('.setup-summary').replace('\xa0', ' '); check('3.500,00' in t and '1.000,00' in t and '2.500,00' in t, f'{name}: resumo soma renda e contas'); shot(p, f'setup-{name}-6')
+            check(p.evaluate('()=>{const e=document.querySelector("#setup-dialog");return e.scrollWidth<=e.clientWidth+1}'), f'{name}: cabe na largura')
+            p.click(nxt); st = saved(p); m = st['months']['2026-11']
+            check([x['nome'] for x in st['incomeSources']] == ['Salário', 'Diárias'] and m['salary'] == 3500 and [(x['nome'], x['valor'], x['dia']) for x in m['fixos']] == [('Aluguel', 900, 10), ('Internet', 100, 15)] and sorted(x['nome'] for x in st['banks']) == ['Banco da Vila', 'Nubank'] and st['profile']['chamado'] == 'Ana', f'{name}: tudo salvo, sem duplicar')
+            check('PLANEJAMENTO MENSAL' in p.inner_text('#app') and not p.query_selector('#setup-dialog'), f'{name}: termina no mês atual'); p.reload(); p.wait_for_selector('.app-shell .nav-item', state='attached'); p.wait_for_timeout(300); check(not p.query_selector('#setup-dialog') and not p.__errors, f'{name}: não aparece de novo {p.__errors}'); ctx.close()
+        ctx, p = start(b, base, access={}, state=novo); p.click('#setup-dialog [type=submit]'); p.wait_for_timeout(900); p.reload(); p.wait_for_selector('#setup-dialog[open]')
+        check('De onde vem' in p.inner_text('#setup-title'), 'fechar a página no meio retoma na mesma etapa'); p.keyboard.press('Escape'); p.wait_for_timeout(900); p.reload(); p.wait_for_selector('.setup-pending')
+        check(not p.query_selector('#setup-dialog'), 'configurar depois não insiste no próximo acesso'); shot(p, 'setup-depois'); p.click('[data-action=setup-open]'); check('De onde vem' in p.inner_text('#setup-title'), 'dá para continuar pela Visão geral'); ctx.close()
     print('\n' + (f'{len(failures)} falha(s)' if failures else 'Todas as verificações passaram'))
     sys.exit(bool(failures))
 
