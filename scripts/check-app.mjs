@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const errors = [];
 const read = f => readFileSync(f, 'utf8');
 
-for (const file of ['app.js', 'auth.js', 'seed.js', 'sw.js']) {
+for (const file of ['app.js', 'auth.js', 'landing.js', 'seed.js', 'sw.js']) {
   try {
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
   } catch (e) {
