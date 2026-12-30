@@ -12,6 +12,7 @@ const EXPORTS = [
   'easterSunday', 'brazilHoliday', 'businessDay', 'nextBusinessDay', 'lastBusinessDay', 'nthBusinessDay',
   'fifthBusinessDay', 'subscriptionDueDate', 'rowDueDate', 'debtDueDate', 'parseCsvLine', 'parseStatementAmount',
   'statementTotals', 'generateInstallments', 'generateDebtInstallments', 'goalTarget', 'goalSaved',
+  'incomeTotal', 'incomeSourceAmount', 'incomeEvents', 'refreshIncomeMonths', 'goalItemsSum',
 ];
 
 // Objeto "coringa": aceita qualquer acesso/chamada sem quebrar. Basta para o
@@ -33,7 +34,12 @@ function anything() {
   });
 }
 
-export function loadApp({ inputs = {} } = {}) {
+// Congela o relógio: os testes de renda dependem de qual é o mês atual.
+function fixedDate(now) {
+  return class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return new Date(now).getTime(); } };
+}
+
+export function loadApp({ inputs = {}, now, access } = {}) {
   let src = readFileSync(new URL('app.js', ROOT), 'utf8');
   const end = src.lastIndexOf('})();');
   if (end < 0) throw new Error('fim do bloco do app.js não encontrado');
@@ -52,10 +58,10 @@ export function loadApp({ inputs = {} } = {}) {
     SEED: JSON.parse(readFileSync(new URL('seed.js', ROOT), 'utf8').replace(/^window\.SEED=/, '').replace(/;\s*$/, '')),
     matchMedia: () => ({ matches: true, addEventListener() {} }),
     addEventListener() {},
-    FinancasCloud: undefined,
+    FinancasCloud: access ? { getModuleAccess: () => access, schedule() {}, appReady() {} } : undefined,
   };
   const context = {
-    window, document, console, Date, Math, JSON, Intl, Number, String, Array, Object, Set, Map, RegExp, Promise,
+    window, document, console, Date: now ? fixedDate(now) : Date, Math, JSON, Intl, Number, String, Array, Object, Set, Map, RegExp, Promise,
     navigator: { onLine: true },
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },

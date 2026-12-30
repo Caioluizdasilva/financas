@@ -1,0 +1,9 @@
+project_id = "dndywuldnugkehqntcar"
+
+# As duas funções conferem o token da sessão no próprio código. A verificação
+# automática (verify_jwt) só entende as chaves antigas do Supabase.
+[functions.admin-users]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
