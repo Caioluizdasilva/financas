@@ -87,7 +87,7 @@ def browser():
             b.close()
 
 
-def new_context(b, base, width=1440, height=900, dark=True, state=None, role='common', logged_in=True, mobile=False):
+def new_context(b, base, width=1440, height=900, dark=True, state=None, role='common', logged_in=True, mobile=False, access=None):
     context = b.new_context(viewport={'width': width, 'height': height}, device_scale_factor=1,
                             color_scheme='dark' if dark else 'light', service_workers='block',
                             is_mobile=mobile, has_touch=mobile, locale='pt-BR', timezone_id='America/Sao_Paulo')
@@ -96,10 +96,10 @@ def new_context(b, base, width=1440, height=900, dark=True, state=None, role='co
     seed.setdefault('preferences', {})['theme'] = 'dark' if dark else 'light'
     cloud = {'user_data': {'00000000-0000-4000-8000-000000000001': {'state': seed, 'updated_at': '2026-11-06T12:00:00.000Z'}}, 'profiles': {}}
     init = ("if(!localStorage.getItem('__mock_cloud')){"
-            "localStorage.setItem('__mock_cloud',%s);localStorage.setItem('__mock_role',%s);"
+            "localStorage.setItem('__mock_cloud',%s);localStorage.setItem('__mock_role',%s);localStorage.setItem('__mock_access',%s);"
             "%s}"
             "document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=%s;document.head.appendChild(s)});") % (
-        json.dumps(json.dumps(cloud)), json.dumps(role),
+        json.dumps(json.dumps(cloud)), json.dumps(role), json.dumps(json.dumps({'moto': True} if access is None else access)),
         "localStorage.removeItem('__mock_logged_out');" if logged_in else "localStorage.setItem('__mock_logged_out','1');",
         json.dumps(FREEZE_CSS))
     context.add_init_script(init)

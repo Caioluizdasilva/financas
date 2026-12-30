@@ -36,3 +36,5 @@ jobs:
         run: pip install playwright==1.63.0 && python -m playwright install chromium
       - name: Test cloud sync and offline startup
         run: python tests/sync/sync_test.py
+      - name: Test screens
+        run: python tests/ui/ui_test.py

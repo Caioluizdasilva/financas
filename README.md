@@ -11,21 +11,25 @@ The project is designed for everyday use on desktop and mobile devices. Its inte
 - Calendar for tracking due dates and scheduled financial events.
 - Monthly planning, recurring bills, subscriptions, and installment tracking.
 - Debt management, payment history, and repayment planning.
-- Financial goals and plans, including contributions and progress tracking.
+- Financial goals and plans with itemized budgets, contributions, and progress tracking.
 - Bank and account management.
 - Annual financial projections and spending breakdowns.
 - Local data export and import for backups.
 
-### Financial intelligence and planning
-- Rule-based financial insights and alerts based on recorded income, expenses, debt balances, and category budgets.
-- Monthly spending limits by category, with threshold alerts.
-- What-if simulator for savings goals and debt-payment prioritization, including a user-entered estimate of possible delay charges.
-- Net-worth overview combining manually registered assets, the latest month's reserves/investments, and outstanding debts.
-- CSV and OFX bank-statement import with a review step and basic duplicate detection before adding transactions.
-- Existing recurring subscriptions, monthly calendar, and payment reminders remain available.
-- Annual and monthly reports with CSV, PDF, and full JSON backup options.
+### Income sources
+- Each person registers their own income sources: monthly salary, twice a month, weekly, per day worked, variable, or one-off.
+- The current and future months are filled with the sum of the active sources. Past months and months typed by hand are never recalculated.
 
-> **Simulation and import notes:** Debt scenarios are estimates only and never change real debt records. Delay interest/fees must be checked against the creditor's contract. Statement imports are not a bank connection; review the preview carefully before confirming. CSV formats vary between institutions, so some files may need adjustment.
+### Data and reports
+- Net-worth overview combining manually registered assets and outstanding debts.
+- CSV and OFX bank-statement import with a review step and basic duplicate detection before adding transactions.
+- Annual and monthly reports with CSV, PDF, Excel, and full JSON backup options.
+
+> **Import notes:** Statement imports are not a bank connection; review the preview carefully before confirming. CSV formats vary between institutions, so some files may need adjustment.
+
+### Accounts and access
+- People can delete their own account from **Segurança e acesso**.
+- The "Minha moto" module is only available to people authorized by an administrator, and the database enforces it.
 
 ### Investments
 - A dedicated investment dashboard for people who are learning how to invest.
@@ -76,9 +80,16 @@ Each device remembers which version of your data it loaded. A save only replaces
 node scripts/check-app.mjs           # syntax + every file needed offline is cached by sw.js
 node --test tests/unit/*.test.mjs    # financial calculations (no browser needed)
 python3 tests/sync/sync_test.py      # cloud sync and offline startup in a real browser
+python3 tests/ui/ui_test.py          # menu, income sources, plan items, account deletion, admin panel
 ```
 
 The browser tests need `pip install playwright` and Chrome (or `python -m playwright install chromium`). They use a simulated Supabase (`tests/mock-supabase.js`) with sample data (`tests/fixtures/state.json`), never your real account. The first two commands and the sync tests run on GitHub for every push and pull request.
+
+The database migration and the server functions are tested against a disposable local PostgreSQL (never point it at production, the test erases the database). It needs Deno and `npm install --no-save pg`:
+
+```bash
+DATABASE_URL=postgres://postgres@127.0.0.1:5432/financas_test node --test tests/server/server.test.mjs
+```
 
 To check that a CSS change does not alter the look of the app, capture every screen before and after and compare them pixel by pixel:
 
@@ -120,6 +131,7 @@ You can also use any static web server that serves the project files from the re
 - `auth.js` — optional Supabase authentication and cloud integration.
 - `manifest.webmanifest` and `sw.js` — PWA metadata and service worker (list new files the app needs to start in its `FILES`).
 - `assets/` — local visual assets, including bank icon font files and the Poppins font.
+- `supabase/` — database schema, migrations, rollback scripts, and server functions (see `ADMIN-SETUP.md`).
 - `vendor/` — pinned copy of the Supabase browser client.
 - `tests/` — calculation, sync and visual tests (see above).
 - `scripts/` — repository checks and the CSS consolidation tool.
