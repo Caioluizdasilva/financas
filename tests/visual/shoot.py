@@ -12,9 +12,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from harness import browser, new_context, open_app, serve  # noqa: E402
 
 VIEWS = ['panel', 'calendario', 'planejamento', 'entradas', 'dinheiro', 'receivables', 'bancos', 'cartoes',
-         'dividas', 'quitacao', 'assinaturas', 'metas', 'simulador', 'inteligencia', 'projecao',
-         'investimentos', 'patrimonio', 'relatorios', 'moto', 'lembretes', 'educacao']
-MASTER_VIEWS = ['admin', 'people', 'educacao', 'admin-settings']
+         'dividas', 'quitacao', 'assinaturas', 'metas', 'projecao',
+         'investimentos', 'patrimonio', 'relatorios', 'moto', 'lembretes']
+MASTER_VIEWS = ['admin', 'people', 'admin-settings']
 LAYOUTS = {
     'desktop': dict(width=1440, height=900),
     'laptop': dict(width=1100, height=800),
@@ -65,7 +65,7 @@ def run(root, out):
                 go(page, 'panel')
                 for name, js in [
                     ('dialogo-perfil', "document.querySelector('[data-action=\"account-center\"]').click()"),
-                    ('dialogo-renda', "document.querySelector('[data-action=\"edit-financial-profile\"]').click()"),
+                    ('dialogo-renda', "document.querySelector('[data-action=\"account-center\"]').click();document.querySelector('[data-section=\"financial\"]').click()"),
                     ('dialogo-nova-divida', "document.querySelector('button[data-action=\"go-dividas\"]').click();[...document.querySelectorAll('main button')].find(x=>/Nova dívida|Adicionar dívida|Cadastrar dívida/i.test(x.textContent)).click()"),
                 ]:
                     try:

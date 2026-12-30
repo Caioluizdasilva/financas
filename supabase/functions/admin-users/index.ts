@@ -1,108 +1,99 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Operações administrativas sobre contas. Só responde a quem tem papel "master"
+// no banco. Ações: create, update, set_password e delete.
+import { adminClient, authenticate, authMessage, deleteAccount, HttpError, masterCount, serve } from "../_shared/common.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const MODULES = ["painel", "calendario", "entradas", "metas", "assinaturas", "planejamento", "moto", "dividas",
+  "quitacao", "lembretes", "cartoes", "bancos", "projecao", "investimentos", "patrimonio", "relatorios"];
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+// "moto" só é liberado quando marcado; os demais módulos só são bloqueados quando desmarcados.
+function moduleAccess(value: unknown): Record<string, boolean> {
+  const access = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return Object.fromEntries(MODULES.map((key) => [key, key === "moto" ? access[key] === true : access[key] !== false]));
+}
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
+function account(input: Record<string, unknown>) {
+  const email = String(input.email || "").trim().toLowerCase();
+  const display_name = String(input.display_name || "").trim().slice(0, 100);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Informe um e-mail válido.");
+  if (!display_name) throw new HttpError(400, "Informe o nome do usuário.");
+  return { email, display_name, role: input.role === "master" ? "master" : "common", module_access: moduleAccess(input.module_access) };
+}
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const authorization = req.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) return json({ error: "Sessão não informada." }, 401);
+function validPassword(value: unknown): string {
+  const password = String(value || "");
+  if (password.length < 8) throw new HttpError(400, "A senha precisa ter pelo menos 8 caracteres.");
+  return password;
+}
 
-  const caller = createClient(url, anonKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: authData, error: authError } = await caller.auth.getUser();
-  if (authError || !authData.user) return json({ error: "Sessão inválida." }, 401);
+serve(async (req, input) => {
+  const admin = adminClient();
+  const caller = await authenticate(req, admin);
+  const { data: callerProfile, error: callerError } = await admin.from("profiles")
+    .select("role").eq("user_id", caller.id).maybeSingle();
+  if (callerError) throw callerError;
+  if (callerProfile?.role !== "master") throw new HttpError(403, "Acesso restrito ao usuário master.");
 
-  const admin = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: callerProfile, error: callerProfileError } = await admin
-    .from("profiles").select("role").eq("user_id", authData.user.id).single();
-  if (callerProfileError || callerProfile?.role !== "master") {
-    return json({ error: "Acesso restrito ao usuário master." }, 403);
+  const action = String(input.action || "");
+
+  if (action === "create") {
+    const profile = account(input);
+    const { data, error } = await admin.auth.admin.createUser({
+      email: profile.email, password: validPassword(input.password), email_confirm: true,
+      user_metadata: { display_name: profile.display_name, financas_new_account: true },
+    });
+    if (error || !data.user) throw new HttpError(400, authMessage(error || {}));
+    // O gatilho do banco já cria o perfil básico; aqui entram papel e permissões.
+    const { data: saved, error: profileError } = await admin.from("profiles")
+      .upsert({ user_id: data.user.id, ...profile }, { onConflict: "user_id" }).select("user_id").maybeSingle();
+    if (profileError || !saved) {
+      await admin.auth.admin.deleteUser(data.user.id); // não deixa conta pela metade
+      throw new HttpError(500, "Não foi possível criar o perfil. A conta não foi criada.");
+    }
+    return { success: true, user_id: data.user.id };
   }
 
-  try {
-    const input = await req.json();
-    const email = String(input.email || "").trim().toLowerCase();
-    const display_name = String(input.display_name || "").trim();
-    const role = input.role === "master" ? "master" : "common";
-    const password = String(input.password || "");
-    const allowedModules = new Set(["painel","calendario","entradas","metas","assinaturas","planejamento","moto","dividas","inteligencia","simulador","quitacao","lembretes","cartoes","bancos","projecao","investimentos","patrimonio","relatorios"]);
-    const requestedAccess = input.module_access && typeof input.module_access === "object" ? input.module_access : {};
-    const module_access = Object.fromEntries([...allowedModules].map((key) => [key, requestedAccess[key] !== false]));
+  const userId = String(input.user_id || "");
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, "Usuário não informado.");
+  const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+  if (targetError || !target.user) throw new HttpError(404, "Conta não encontrada.");
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return json({ error: "Informe um e-mail válido." }, 400);
-    }
-    if (!display_name) return json({ error: "Informe o nome do usuário." }, 400);
-    if (password && password.length < 8) return json({ error: "A senha precisa ter pelo menos 8 caracteres." }, 400);
-
-    let userId = String(input.user_id || "");
-    if (!userId) {
-      if (!password) return json({ error: "Defina uma senha inicial." }, 400);
-      const { data, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true,
-        user_metadata: { display_name, financas_new_account: true },
-      });
-      if (error) return json({ error: error.message }, 400);
-      userId = data.user.id;
-    } else {
-      if (userId === authData.user.id && role !== "master") {
-        return json({ error: "Você não pode remover seu próprio acesso master." }, 400);
-      }
-      const { data: existingProfile } = await admin.from("profiles").select("*").eq("user_id", userId).maybeSingle();
-      const previousProfile = existingProfile || null;
-      const { error: profileError } = await admin.from("profiles").upsert({
-        user_id: userId, email, display_name, role, module_access,
-      }, { onConflict: "user_id" });
-      if (profileError) return json({ error: profileError.message }, 500);
-      const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(userId);
-      if (targetAuthError || !targetAuth.user) {
-        if (previousProfile) await admin.from("profiles").upsert(previousProfile, { onConflict: "user_id" });
-        else await admin.from("profiles").delete().eq("user_id", userId);
-        return json({ error: targetAuthError?.message || "Conta de autenticação não encontrada." }, 404);
-      }
-      const attributes: Record<string, unknown> = {
-        email, email_confirm: true,
-        user_metadata: { ...(targetAuth.user.user_metadata || {}), display_name },
-      };
-      if (password) attributes.password = password;
-      const { error } = await admin.auth.admin.updateUserById(userId, attributes);
-      if (error) {
-        if (previousProfile) await admin.from("profiles").upsert(previousProfile, { onConflict: "user_id" });
-        else await admin.from("profiles").delete().eq("user_id", userId);
-        return json({ error: error.message }, 400);
-      }
-      return json({ success: true, user_id: userId, email, role });
-    }
-
-    const { error: profileError } = await admin.from("profiles").upsert({
-      user_id: userId, email, display_name, role, module_access,
-    }, { onConflict: "user_id" });
-    if (profileError) {
-      await admin.auth.admin.deleteUser(userId);
-      return json({ error: profileError.message }, 500);
-    }
-
-    return json({ success: true, user_id: userId, email, role });
-  } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Erro inesperado." }, 500);
+  if (action === "set_password") {
+    const { error } = await admin.auth.admin.updateUserById(userId, { password: validPassword(input.password) });
+    if (error) throw new HttpError(400, authMessage(error));
+    return { success: true, user_id: userId };
   }
+
+  const { data: previous, error: previousError } = await admin.from("profiles").select("*").eq("user_id", userId).maybeSingle();
+  if (previousError) throw previousError;
+
+  if (action === "update") {
+    const profile = account(input);
+    if (previous?.role === "master" && profile.role !== "master") {
+      if (userId === caller.id) throw new HttpError(400, "Você não pode remover seu próprio acesso master.");
+      if (await masterCount(admin) <= 1) throw new HttpError(400, "Este é o único administrador. Promova outra pessoa antes.");
+    }
+    const { error: profileError } = await admin.from("profiles").upsert({ user_id: userId, ...profile }, { onConflict: "user_id" });
+    if (profileError) throw new HttpError(500, "Não foi possível salvar o perfil. Nada foi alterado.");
+    const { error } = await admin.auth.admin.updateUserById(userId, {
+      ...(profile.email !== target.user.email ? { email: profile.email, email_confirm: true } : {}),
+      user_metadata: { ...(target.user.user_metadata || {}), display_name: profile.display_name },
+    });
+    if (error) {
+      if (previous) await admin.from("profiles").upsert(previous, { onConflict: "user_id" });
+      throw new HttpError(400, authMessage(error));
+    }
+    return { success: true, user_id: userId };
+  }
+
+  if (action === "delete") {
+    if (userId === caller.id) throw new HttpError(400, "Para excluir a sua própria conta, use as configurações do perfil.");
+    if (String(input.confirm_email || "").trim().toLowerCase() !== String(target.user.email || "").toLowerCase()) {
+      throw new HttpError(400, "O e-mail de confirmação não é o desta conta.");
+    }
+    if (previous?.role === "master" && await masterCount(admin) <= 1) throw new HttpError(400, "Não é possível excluir o único administrador.");
+    await deleteAccount(admin, userId);
+    return { success: true, user_id: userId };
+  }
+
+  throw new HttpError(400, "Operação desconhecida. Atualize o aplicativo.");
 });
