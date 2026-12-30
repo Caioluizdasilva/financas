@@ -9,7 +9,7 @@ As operações administrativas e a exclusão de conta rodam em duas funções do
 
 ## Ordem de publicação
 
-1. **Banco:** execute `supabase/migrations/20261230120000_reformulacao.sql`. Ela copia os dados para o esquema `financas_backup`, que não é acessível pela API, antes de qualquer mudança.
+1. **Banco:** execute `supabase/migrations/20261230135939_reformulacao.sql`. Ela copia os dados para o esquema `financas_backup`, que não é acessível pela API, antes de qualquer mudança.
 2. **Funções:**
    ```bash
    supabase link --project-ref dndywuldnugkehqntcar
@@ -22,7 +22,7 @@ Projeto novo, do zero: execute antes, nesta ordem, `supabase/schema.sql`, `supab
 
 ## Voltar atrás
 
-`supabase/rollback/20261230120000_reformulacao.sql` desfaz as permissões e a trava da Minha moto sem tocar nos lançamentos. O mesmo arquivo explica como restaurar os dados de uma conta e quando apagar as cópias.
+`supabase/rollback/20261230135939_reformulacao.sql` desfaz as permissões e a trava da Minha moto sem tocar nos lançamentos. O mesmo arquivo explica como restaurar os dados de uma conta e quando apagar as cópias.
 
 ## Minha moto
 

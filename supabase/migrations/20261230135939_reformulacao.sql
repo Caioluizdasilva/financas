@@ -1,6 +1,6 @@
 -- Finanças · reformulação (dez/2026)
 -- Não apaga nem altera registros financeiros. Pode ser executada mais de uma vez.
--- Para desfazer: supabase/rollback/20261230120000_reformulacao.sql
+-- Para desfazer: supabase/rollback/20261230135939_reformulacao.sql
 begin;
 
 -- 1. Cópia de segurança fora da API pública. Se a conta for excluída, a cópia dela

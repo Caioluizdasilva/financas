@@ -9,7 +9,7 @@ import { KEYS, startFake } from './fake-supabase.mjs';
 const url = process.env.DATABASE_URL || '';
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('DATABASE_URL precisa ser um banco local descartável.');
 const sql = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const MIGRATION = sql('supabase/migrations/20261230120000_reformulacao.sql');
+const MIGRATION = sql('supabase/migrations/20261230135939_reformulacao.sql');
 const API = 54410, ADMIN = 54411, SELF = 54412;
 const PW = 'senha-de-teste-1';
 const ids = {}, before_ = {}; let fake, db, procs = [];
@@ -138,7 +138,7 @@ test('excluir um administrador mantém os artigos publicados', async () => {
   assert.deepEqual((await one('select title,author_id from education_posts')), { title: 'Artigo', author_id: null });
 });
 test('rollback: devolve as permissões e retira a trava', async () => {
-  await db.query(sql('supabase/rollback/20261230120000_reformulacao.sql'));
+  await db.query(sql('supabase/rollback/20261230135939_reformulacao.sql'));
   assert.deepEqual((await one('select module_access m from profiles where user_id=$1', [ids.comum])).m, { moto: true, metas: false });
   assert.equal(await one("select 1 from pg_trigger where tgname='financas_guard_moto'"), undefined);
 });
