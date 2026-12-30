@@ -1,4 +1,4 @@
--- Desfaz a migração 20261230120000 sem mexer nos lançamentos feitos depois dela.
+-- Desfaz a migração 20261230135939 sem mexer nos lançamentos feitos depois dela.
 begin;
 drop trigger if exists financas_guard_moto on public.user_data;
 drop function if exists public.financas_guard_moto();
