@@ -126,6 +126,7 @@ You can also use any static web server that serves the project files from the re
 
 - `index.html` — app shell and script/style references.
 - `app.js` — application logic, navigation, views, forms, calculations, and investment dashboard.
+- `landing.js` and `landing.css` — public home page, including the plan list (`PLANS`).
 - `style.css` — responsive interface styles and themes.
 - `seed.js` — initial data and default configuration.
 - `auth.js` — optional Supabase authentication and cloud integration.
@@ -143,6 +144,10 @@ Financial information is sensitive. Keep your account credentials private and us
 ## Contributing
 
 Issues and pull requests are welcome. Please describe the problem, the expected behavior, and the steps to reproduce bugs. For changes involving financial calculations, include the assumptions and data source so the results can be reviewed.
+
+## Contact
+
+Finanças — [bylcscaio@gmail.com](mailto:bylcscaio@gmail.com)
 
 ## Disclaimer
 
